@@ -1,32 +1,21 @@
-# Saleor MCP Server (Self-Hosted)
+# Saleor MCP
 
-An open-source, read-only Model Context Protocol (MCP) server for **self-hosted** Saleor Commerce instances, enabling integration with AI assistants and tools.
+## Saleor Cloud (3.23+)
 
-## Which Saleor MCP should I use?
+Install the hosted [Saleor MCP app](https://apps.saleor.io/apps/mcp) from your Saleor Dashboard. Follow the [setup guide](https://docs.saleor.io/developer/app-store/apps/mcp/overview) to connect your AI assistant using staff OAuth or an agent access key.
 
-- **Using Saleor Cloud (3.23+)?** Use the hosted **[Saleor MCP](https://apps.saleor.io/apps/mcp)** app from the Saleor App Store. It powers `https://mcp.saleor.app/` and supports staff OAuth, agent access keys, reviewed read/write and high-impact mutations, permission upgrades, and an Activity log. Install it from your Saleor Dashboard and see the [Saleor MCP documentation](https://docs.saleor.io/developer/app-store/apps/mcp/overview) to get started.
-- **Self-hosted Saleor?** Stay here. This repository provides the open-source, read-only Python MCP server that you can deploy and run in your own infrastructure.
+The app supports read and write operations, including high-impact mutations. You can review permission upgrades and track requests in the Activity log.
 
 > [!WARNING]
-> **Legacy hosted `https://mcp.saleor.app/` header-token setup is deprecated / obsolete.**
-> Connecting to `https://mcp.saleor.app/` with `X-Saleor-API-URL` and `X-Saleor-Auth-Token` headers has been replaced by the hosted [Saleor MCP app](https://apps.saleor.io/apps/mcp) for Saleor Cloud. Legacy header-based traffic to `https://mcp.saleor.app/` is only temporarily forwarded during the transition — existing setups should migrate to the Saleor MCP app installed from the Saleor Dashboard (see the [documentation](https://docs.saleor.io/developer/app-store/apps/mcp/overview)).
+> Header-based connections to `https://mcp.saleor.app/` are deprecated. If your client sends `X-Saleor-API-URL` and `X-Saleor-Auth-Token` to this address, install the app and reconnect your client. Saleor forwards these requests only during the transition.
 
-## Getting Started (Self-Hosted)
+## Self-hosted Saleor
 
-The self-hosted Saleor MCP server allows AI assistants to interact with your Saleor instance to fetch data about products, customers, and orders. This server is **read-only** — it does not trigger any mutations in the Saleor API.
+This repository provides an open-source, read-only Python server for Saleor 3.21+. Run it on your own infrastructure to let AI assistants query products, customers, and orders through the Model Context Protocol (MCP).
 
-It exposes a Streamable HTTP endpoint at `/mcp` and is compatible with Saleor 3.21+.
+### Installation
 
-## Installation
-
-The following instructions will help you set up and run the Saleor MCP server locally or in your own infrastructure.
-
-### Prerequisites
-
-- Python 3.12 or higher
-- [uv](https://docs.astral.sh/uv/) package manager
-
-### Setup
+You'll need Python 3.12 or later and [uv](https://docs.astral.sh/uv/).
 
 1. **Clone the repository**
 
@@ -47,32 +36,26 @@ The following instructions will help you set up and run the Saleor MCP server lo
    uv run saleor-mcp
    ```
 
-   The server will start on `http://localhost:6000` (Streamable HTTP endpoint: `http://localhost:6000/mcp`).
+The Streamable HTTP endpoint is available at `http://localhost:6000/mcp`. If you deploy with the included `Dockerfile`, the server listens on port `8000`.
 
-   You can also build and run the server in your own infrastructure using the included `Dockerfile` (which listens on port `8000`).
+### Configuration
 
-## Configuration
+#### Request headers
 
-### `X-Saleor-API-URL` and `X-Saleor-Auth-Token` headers
+Include both headers in each request to the MCP server.
 
-The self-hosted Saleor MCP server uses two HTTP headers to configure the connection to your Saleor API:
+- `X-Saleor-API-URL` — The URL of your Saleor GraphQL endpoint.
+- `X-Saleor-Auth-Token` — A Saleor API token with `MANAGE_PRODUCTS` and `MANAGE_ORDERS` permissions.
 
-- `X-Saleor-API-URL` - The URL of your Saleor GraphQL API endpoint.
-- `X-Saleor-Auth-Token` - The authentication token for accessing the Saleor API. The token must have `MANAGE_PRODUCTS` and `MANAGE_ORDERS` permissions to access the available tools.
+#### Allowed API domains
 
-Make sure to include these headers in your requests to your self-hosted MCP server.
+Set the `ALLOWED_DOMAIN_PATTERN` environment variable to a regular expression that matches the full URL in `X-Saleor-API-URL`. By default, the server allows any domain.
 
-### `ALLOWED_DOMAIN_PATTERN` env variable
+For example, `https://[a-z0-9-]+\.example\.com/graphql/` allows URLs such as `https://store.example.com/graphql/`.
 
-The `ALLOWED_DOMAIN_PATTERN` environment variable is used to specify a regex pattern for allowed API domains that the MCP server can connect to. When set, the server will validate the `X-Saleor-API-URL` header against this pattern. If not set, any domain is allowed. Pattern must include escaping for special characters.
+### Connect an AI assistant
 
-Example: `https:\/\/.*\.example\.com\/graphql\/` - allows any subdomain of `example.com` and the `/graphql/` path.
-
-## Integration with AI Assistants
-
-The self-hosted Saleor MCP server can be enabled in AI assistants that support custom MCP servers using Streamable HTTP and custom headers.
-
-Below is an example configuration for VSCode / Copilot using an `mcp.json` file pointing to a locally running server (replace the URL with your deployed self-hosted MCP endpoint if hosted remotely):
+Use a client that supports Streamable HTTP and custom headers. For GitHub Copilot in VS Code, add the following configuration to `mcp.json`. Replace the sample token and GraphQL URL with your own. If the MCP server runs remotely, replace `http://localhost:6000/mcp` with its endpoint.
 
 ```json
 {
@@ -89,11 +72,10 @@ Below is an example configuration for VSCode / Copilot using an `mcp.json` file 
 }
 ```
 
-## Development
+### Development
 
-This project uses [ariadne-codegen](https://github.com/mirumee/ariadne-codegen/) to generate Saleor API client code from the GraphQL schema. See `pyproject.toml` for configuration.
-To regenerate the client locally run:
+To regenerate the Saleor API client from the GraphQL schema, run [ariadne-codegen](https://github.com/mirumee/ariadne-codegen/) with the configuration in `pyproject.toml`.
 
 ```bash
-ariadne-codegen
+uv run ariadne-codegen
 ```
