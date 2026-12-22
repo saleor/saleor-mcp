@@ -56,7 +56,7 @@ app.mount("/static", StaticFiles(directory="src/saleor_mcp/static"), name="stati
 def main():
     import uvicorn
 
-    uvicorn.run(app, host="127.0.0.1", port=6000)
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 
 
 if __name__ == "__main__":

@@ -36,7 +36,7 @@ You'll need Python 3.12 or later and [uv](https://docs.astral.sh/uv/).
    uv run saleor-mcp
    ```
 
-The Streamable HTTP endpoint is available at `http://localhost:6000/mcp`. If you deploy with the included `Dockerfile`, the server listens on port `8000`.
+The Streamable HTTP endpoint is available at `http://localhost:8000/mcp`.
 
 ### Configuration
 
@@ -55,14 +55,14 @@ For example, `https://[a-z0-9-]+\.example\.com/graphql/` allows URLs such as `ht
 
 ### Connect an AI assistant
 
-Use a client that supports Streamable HTTP and custom headers. For GitHub Copilot in VS Code, add the following configuration to `mcp.json`. Replace the sample token and GraphQL URL with your own. If the MCP server runs remotely, replace `http://localhost:6000/mcp` with its endpoint.
+Use a client that supports Streamable HTTP and custom headers. For GitHub Copilot in VS Code, add the following configuration to `mcp.json`. Replace the sample token and GraphQL URL with your own. If the MCP server runs remotely, replace `http://localhost:8000/mcp` with its endpoint.
 
 ```json
 {
   "servers": {
     "saleor-mcp": {
       "type": "http",
-      "url": "http://localhost:6000/mcp",
+      "url": "http://localhost:8000/mcp",
       "headers": {
         "X-Saleor-Auth-Token": "eyJhb...",
         "X-Saleor-API-URL": "https://your-saleor-instance.example.com/graphql/"
