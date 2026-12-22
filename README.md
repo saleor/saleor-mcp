@@ -1,27 +1,21 @@
-# Saleor MCP Server
+# Saleor MCP
 
-A Model Context Protocol (MCP) server for Saleor Commerce that provides integration with AI assistants and tools.
+## Saleor Cloud (3.23+)
 
-## Getting Started
+Install the hosted [Saleor MCP app](https://apps.saleor.io/apps/mcp) from your Saleor Dashboard. Follow the [setup guide](https://docs.saleor.io/developer/app-store/apps/mcp/overview) to connect your AI assistant using staff OAuth or an agent access key.
 
-The Saleor MCP server allows AI assistants to interact with Saleor instance in order to fetch data about products, customers, and orders. The MCP is read-only - it doesn't trigger any mutations in the Saleor API.
+The app supports read and write operations, including high-impact mutations. You can review permission upgrades and track requests in the Activity log.
 
-Easiest way to try out the Saleor MCP server is by visiting the production instance deployed at:
+> [!WARNING]
+> Header-based connections to `https://mcp.saleor.app/` are deprecated. If your client sends `X-Saleor-API-URL` and `X-Saleor-Auth-Token` to this address, install the app and reconnect your client. Saleor forwards these requests only during the transition.
 
-https://mcp.saleor.app/
+## Self-hosted Saleor
 
-You can connect to the server with Streamable HTTP at `https://mcp.saleor.app/mcp` endpoint. See the Configuration section below for details on required headers. The production instance is configured to connect to Saleor instances hosted on `saleor.cloud` domain and it's compatible with Saleor 3.21+.
+This repository provides an open-source, read-only Python server for Saleor 3.21+. Run it on your own infrastructure to let AI assistants query products, customers, and orders through the Model Context Protocol (MCP).
 
-## Installation
+### Installation
 
-The following instructions will help you set up the Saleor MCP server locally for development and testing purposes.
-
-### Prerequisites
-
-- Python 3.12 or higher
-- [uv](https://docs.astral.sh/uv/) package manager
-
-### Setup
+You'll need Python 3.12 or later and [uv](https://docs.astral.sh/uv/).
 
 1. **Clone the repository**
 
@@ -42,51 +36,46 @@ The following instructions will help you set up the Saleor MCP server locally fo
    uv run saleor-mcp
    ```
 
-   The server will start on `http://localhost:6000`
+The Streamable HTTP endpoint is available at `http://localhost:8000/mcp`.
 
-## Configuration
+### Configuration
 
-### `X-Saleor-API-URL` and `X-Saleor-Auth-Token` headers
+#### Request headers
 
-The Saleor MCP server uses two headers to configure connection to the Saleor API:
+Include both headers in each request to the MCP server.
 
-- `X-Saleor-API-URL` - The URL of the Saleor API endpoint.
-- `X-Saleor-Auth-Token` - The authentication token for accessing the Saleor API. The token must have `MANAGE_PRODUCTS` and `MANAGE_ORDERS` permissions to access the available tools.
+- `X-Saleor-API-URL` — The URL of your Saleor GraphQL endpoint.
+- `X-Saleor-Auth-Token` — A Saleor API token with `MANAGE_PRODUCTS` and `MANAGE_ORDERS` permissions.
 
-Make sure to include these headers in your requests to the MCP server.
+#### Allowed API domains
 
-### `ALLOWED_DOMAIN_PATTERN` env variable
+Set the `ALLOWED_DOMAIN_PATTERN` environment variable to a regular expression that matches the full URL in `X-Saleor-API-URL`. By default, the server allows any domain.
 
-The `ALLOWED_DOMAIN_PATTERN` environment variable is used to specify a regex pattern for allowed API domains that the MCP server can connect to. When set, the server will validate the `X-Saleor-API-URL` header against this pattern. If not set, any domain is allowed. Patten must include escaping for special characters.
+For example, `https://[a-z0-9-]+\.example\.com/graphql/` allows URLs such as `https://store.example.com/graphql/`.
 
-Example: `https:\/\/.*\.saleor\.cloud\/graphql\/` - allows any subdomain of `saleor.cloud` and the `/graphql/` path.
+### Connect an AI assistant
 
-## Integration with AI Assistants
-
-Saleor MCP can be enabled in AI assistants that support integration with custom MCP servers using Streamable HTTP and setting the appropriate headers.
-
-Below is the example configuration for VSCode / Copilot using `mcp.json` file:
+Use a client that supports Streamable HTTP and custom headers. For GitHub Copilot in VS Code, add the following configuration to `mcp.json`. Replace the sample token and GraphQL URL with your own. If the MCP server runs remotely, replace `http://localhost:8000/mcp` with its endpoint.
 
 ```json
 {
   "servers": {
     "saleor-mcp": {
       "type": "http",
-      "url": "https://mcp.saleor.app/mcp",
+      "url": "http://localhost:8000/mcp",
       "headers": {
         "X-Saleor-Auth-Token": "eyJhb...",
-        "X-Saleor-API-URL": "https://example.saleor.cloud/graphql/"
+        "X-Saleor-API-URL": "https://your-saleor-instance.example.com/graphql/"
       }
     }
   }
 }
 ```
 
-## Development
+### Development
 
-This project uses [ariadne-codegen](https://github.com/mirumee/ariadne-codegen/) to generate Saleor API client code from the GraphQL schema. See `pyproject.toml` for configuration.
-To regenerate the client locally run:
+To regenerate the Saleor API client from the GraphQL schema, run [ariadne-codegen](https://github.com/mirumee/ariadne-codegen/) with the configuration in `pyproject.toml`.
 
 ```bash
-ariadne-codegen
+uv run ariadne-codegen
 ```
